@@ -18,14 +18,12 @@ public class JwtService {
 
     public JwtService(
             @Value("${app.jwt.secret}") String secret,
-            @Value("${app.jwt.expiration}") long expiration
-    ) {
+            @Value("${app.jwt.expiration}") long expiration) {
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
 
         if (keyBytes.length < 32) {
             throw new IllegalArgumentException(
-                    "JWT secret must be at least 32 bytes."
-            );
+                    "JWT secret must be at least 32 bytes.");
         }
 
         this.secretKey = Keys.hmacShaKeyFor(keyBytes);

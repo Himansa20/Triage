@@ -2,7 +2,7 @@
 package com.example.triage.identity.infrastructure;
 
 import com.example.triage.identity.domain.User;
-import com.example.triage.identity.infrastructure.UserRepository;
+// import com.example.triage.identity.infrastructure.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,8 +25,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
-            UserRepository userRepository
-    ) {
+            UserRepository userRepository) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
     }
@@ -35,8 +34,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
-            FilterChain filterChain
-    ) throws ServletException, IOException {
+            FilterChain filterChain) throws ServletException, IOException {
 
         String authHeader = request.getHeader("Authorization");
 
@@ -58,21 +56,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     var authorities = List.of(
                             new SimpleGrantedAuthority(
-                                    "ROLE_" + user.getRole().name()
-                            )
-                    );
+                                    "ROLE_" + user.getRole().name()));
 
-                    var authentication =
-                            new UsernamePasswordAuthenticationToken(
-                                    user.getEmail(),
-                                    null,
-                                    authorities
-                            );
+                    var authentication = new UsernamePasswordAuthenticationToken(
+                            user.getEmail(),
+                            null,
+                            authorities);
 
                     authentication.setDetails(
                             new WebAuthenticationDetailsSource()
-                                    .buildDetails(request)
-                    );
+                                    .buildDetails(request));
 
                     SecurityContextHolder.getContext()
                             .setAuthentication(authentication);

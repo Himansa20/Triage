@@ -16,59 +16,52 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final AuthService authService;
-    private final JwtService jwtService;
+        private final AuthService authService;
+        private final JwtService jwtService;
 
-    public AuthController(
-            AuthService authService,
-            JwtService jwtService
-    ) {
-        this.authService = authService;
-        this.jwtService = jwtService;
-    }
+        public AuthController(
+                        AuthService authService,
+                        JwtService jwtService) {
+                this.authService = authService;
+                this.jwtService = jwtService;
+        }
 
-    @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(
-            @Valid @RequestBody RegisterRequest request
-    ) {
-        User user = authService.register(
-                request.name(),
-                request.email(),
-                request.password()
-        );
+        @PostMapping("/register")
+        public ResponseEntity<AuthResponse> register(
+                        @Valid @RequestBody RegisterRequest request) {
+                User user = authService.register(
+                                request.name(),
+                                request.email(),
+                                request.password());
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(createAuthResponse(user));
-    }
+                return ResponseEntity
+                                .status(HttpStatus.CREATED)
+                                .body(createAuthResponse(user));
+        }
 
-    @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(
-            @Valid @RequestBody LoginRequest request
-    ) {
-        User user = authService.authenticate(
-                request.email(),
-                request.password()
-        );
+        @PostMapping("/login")
+        public ResponseEntity<AuthResponse> login(
+                        @Valid @RequestBody LoginRequest request) {
+                User user = authService.authenticate(
+                                request.email(),
+                                request.password());
 
-        return ResponseEntity.ok(createAuthResponse(user));
-    }
+                return ResponseEntity.ok(createAuthResponse(user));
+        }
 
-    private AuthResponse createAuthResponse(User user) {
+        private AuthResponse createAuthResponse(User user) {
 
-        String token = jwtService.generateToken(
-                user.getId(),
-                user.getEmail(),
-                user.getRole().name()
-        );
+                String token = jwtService.generateToken(
+                                user.getId(),
+                                user.getEmail(),
+                                user.getRole().name());
 
-        return new AuthResponse(
-                token,
-                "Bearer",
-                user.getId(),
-                user.getName(),
-                user.getEmail(),
-                user.getRole().name()
-        );
-    }
+                return new AuthResponse(
+                                token,
+                                "Bearer",
+                                user.getId(),
+                                user.getName(),
+                                user.getEmail(),
+                                user.getRole().name());
+        }
 }

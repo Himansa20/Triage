@@ -1,6 +1,7 @@
 
 package com.example.triage.identity.application;
 
+import com.example.triage.identity.api.dto.LoginRequest;
 import com.example.triage.identity.domain.Role;
 import com.example.triage.identity.domain.User;
 import com.example.triage.identity.infrastructure.UserRepository;
@@ -10,60 +11,66 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
+import com.example.triage.shared.exception.DuplicateResourceException;
+import com.example.triage.shared.exception.InvalidCredentialsException;
+
 @Service
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+        private final UserRepository userRepository;
+        private final PasswordEncoder passwordEncoder;
 
-    public AuthService(
-            UserRepository userRepository,
-            PasswordEncoder passwordEncoder
-    ) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
-
-    @Transactional
-    public User register(String name, String email, String password) {
-
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-
-        if (userRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException(
-                    "An account with this email already exists."
-            );
+        public AuthService(
+                        UserRepository userRepository,
+                        PasswordEncoder passwordEncoder) {
+                this.userRepository = userRepository;
+                this.passwordEncoder = passwordEncoder;
         }
 
-        String hashedPassword = passwordEncoder.encode(password);
+        @Transactional
+        public User register(String name, String email, String password) {
 
-        User user = new User(
-                name.trim(),
-                normalizedEmail,
-                hashedPassword,
-                Role.CUSTOMER
-        );
+                String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
 
-        return userRepository.save(user);
-    }
+                if (userRepository.existsByEmail(email)) {
+                        throw new DuplicateResourceException(
+                                        "Email is already registered");
+                }
 
-    @Transactional(readOnly = true)
-    public User authenticate(String email, String password) {
+                String hashedPassword = passwordEncoder.encode(password);
 
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+                User user = new User(
+                                name.trim(),
+                                normalizedEmail,
+                                hashedPassword,
+                                Role.CUSTOMER);
 
-        User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Invalid email or password."
-                ));
-
-        if (!user.isEnabled()
-                || !passwordEncoder.matches(password, user.getPasswordHash())) {
-            throw new IllegalArgumentException(
-                    "Invalid email or password."
-            );
+                return userRepository.save(user);
         }
 
-        return user;
-    }
+        @Transactional(readOnly = true)
+        public User authenticate(String email, String password) {
+
+                String normalizedEmail = email.trim()
+                                .toLowerCase(Locale.ROOT);
+
+                User user = userRepository.findByEmail(normalizedEmail)
+                                .orElseThrow(() -> new InvalidCredentialsException(
+                                                "Invalid email or password"));
+
+                if (!user.isEnabled()) {
+                        throw new InvalidCredentialsException(
+                                        "Invalid email or password");
+                }
+
+                if (!passwordEncoder.matches(
+                                password,
+                                user.getPasswordHash())) {
+
+                        throw new InvalidCredentialsException(
+                                        "Invalid email or password");
+                }
+
+                return user;
+        }
 }

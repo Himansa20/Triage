@@ -1,0 +1,22 @@
+export JWT_SECRET="$(openssl rand -base64 32)"
+echo ${JWT_SECRET:+JWT_SECRET is configured}
+
+docker compose up -d
+docker ps
+{
+  "email": "john@example.com",
+  "password": "SecurePass123"
+}
+
+Create Customer B
+{
+  "name": "Test Customer B",
+  "email": "customerb@example.com",
+  "password": "TestPass123"
+}
+
+{
+  "name": "Test Agent",
+  "email": "agent.test@example.com",
+  "password": "AgentTest123"
+}

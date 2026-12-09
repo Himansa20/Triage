@@ -20,3 +20,69 @@ Create Customer B
   "email": "agent.test@example.com",
   "password": "AgentTest123"
 }
+
+9. REST API design
+Admin endpoints
+Method	Endpoint	Purpose
+POST	/api/admin/agents	Create agent account and profile
+GET	/api/admin/agents	List all agents
+GET	/api/admin/agents/{id}	Retrieve agent profile
+PATCH	/api/admin/agents/{id}/expertise	Update expertise
+PATCH	/api/admin/agents/{id}/capacity	Update maximum capacity
+PATCH	/api/admin/agents/{id}/enabled	Enable or disable account
+
+Agent endpoints
+Method	Endpoint	Purpose
+GET	/api/agents/me	Retrieve own profile
+PATCH	/api/agents/me/availability	Update own availability
+
+Agent Management Module
+
+  admin:
+    bootstrap:
+      enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}
+      name: ${ADMIN_NAME:}
+      email: ${ADMIN_EMAIL:}
+      password: ${ADMIN_PASSWORD:}
+      
+export ADMIN_BOOTSTRAP_ENABLED=true      
+export ADMIN_EMAIL="admin@triage.local"
+export ADMIN_NAME="Triage Administrator"
+
+read -rs 'ADMIN_PASSWORD?Enter administrator password: ' && export ADMIN_PASSWORD
+echo
+
+echo "Bootstrap enabled: $ADMIN_BOOTSTRAP_ENABLED"
+echo "Admin name: $ADMIN_NAME"
+echo "Admin email: $ADMIN_EMAIL"
+
+if [ -n "$ADMIN_PASSWORD" ]; then
+    echo "ADMIN_PASSWORD is configured"
+else
+    echo "ADMIN_PASSWORD is missing"
+fi
+
+if [ -n "$JWT_SECRET" ]; then
+    echo "JWT_SECRET is configured"
+else
+    echo "JWT_SECRET is missing"
+fi
+
+Administrator123
+
+
+{
+  "name": "Kasun Perera",
+  "email": "kasun.agent@triage.local",
+  "password": "AgentTest@2026Secure",
+  "expertiseCategories": [
+    "PAYMENT_BILLING",
+    "REFUNDS_RETURNS"
+  ],
+  "maxActiveTickets": 10
+}
+
+{
+  "email": "admin@triage.local",
+  "password": "Administrator123"
+}

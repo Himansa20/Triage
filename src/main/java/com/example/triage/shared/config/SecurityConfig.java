@@ -53,6 +53,11 @@ public class SecurityConfig {
                                                                 "/v3/api-docs/**",
                                                                 "/v3/api-docs.yaml")
                                                 .permitAll()
+                                                .requestMatchers("/api/admin/**")
+                                                .hasRole("ADMIN")
+
+                                                .requestMatchers("/api/agents/**")
+                                                .hasRole("AGENT")
 
                                                 .requestMatchers(HttpMethod.POST, "/api/tickets")
                                                 .hasRole("CUSTOMER")

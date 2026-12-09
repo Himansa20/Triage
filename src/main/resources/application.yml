@@ -3,16 +3,26 @@ spring:
     url: jdbc:postgresql://localhost:5432/triage
     username: triage
     password: triage
+
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+
   rabbitmq:
     host: localhost
     port: 5672
     username: guest
     password: guest
+
 app:
   jwt:
     secret: ${JWT_SECRET}
     expiration: 86400000
+
+  admin:
+    bootstrap:
+      enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}
+      name: ${ADMIN_NAME:}
+      email: ${ADMIN_EMAIL:}
+      password: ${ADMIN_PASSWORD:}

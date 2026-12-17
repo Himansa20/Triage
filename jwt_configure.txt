@@ -1,8 +1,33 @@
 export JWT_SECRET="$(openssl rand -base64 32)"
 echo ${JWT_SECRET:+JWT_SECRET is configured}
 
+export ADMIN_BOOTSTRAP_ENABLED=false
+
+./mvnw spring-boot:run
+
+
+{
+  "name": "nimesh",
+  "email": "nimesh@agent.com",
+  "password": "Nimesh@123",
+  "expertiseCategories": [
+    "PAYMENT_BILLING",
+    "TECHNICAL_SUPPORT"
+  ],
+  "maxActiveTickets": 5,
+  "passwordByteLengthValid": true
+}
+
+{
+  "name": "himansa",
+  "email": "himansa@agent.com",
+  "password": "Himansa@123"
+}
+
 docker compose up -d
 docker ps
+
+Customer
 {
   "email": "john@example.com",
   "password": "SecurePass123"
@@ -15,11 +40,19 @@ Create Customer B
   "password": "TestPass123"
 }
 
+Customer C
+{
+  "name": "Tharindu Nimesh",
+  "email": "tharindu@yahoo.com",
+  "password": "Tharindu123@"
+}
 {
   "name": "Test Agent",
   "email": "agent.test@example.com",
   "password": "AgentTest123"
 }
+
+
 
 9. REST API design
 Admin endpoints
@@ -82,7 +115,190 @@ Administrator123
   "maxActiveTickets": 10
 }
 
+2
+9
+{
+  "email": "nimesh@agent.com",
+  "password": "Nimesh@123"
+}
+
+
 {
   "email": "admin@triage.local",
   "password": "Administrator123"
 }
+
+
+01. Project Initialization & Infrastructure
+
+
+02. Database & Docker Configuration
+
+
+03. Modular Monolith Package Structure
+
+
+04. Identity & User Management Foundation
+
+
+05. JWT Authentication & Authorization
+
+
+06. Customer Ticket Management Foundation
+
+
+07. Exception Handling & Security Testing
+
+
+08. Agent Management & Expertise Configuration
+Final verification pending
+
+09. Ticket Assignment & Intelligent Routing
+Next development milestone
+
+10. RabbitMQ Event-Driven Processing
+
+
+11. Transactional Outbox & Idempotency
+
+
+12. Spring AI & Google Gemini Integration
+
+
+13. AI Sentiment, Urgency & Priority Analysis
+
+
+14. AI Suggested Replies
+
+
+15. Ticket Lifecycle & Status Management
+
+
+16. Ticket Conversations
+
+
+17. SLA Escalation
+
+
+18. WebSocket Notifications
+
+
+19. Audit Logging
+
+
+20. Admin Dashboard & Analytics APIs
+
+
+21. Backend Integration Testing & Documentation
+
+
+22. React Frontend Development
+
+{
+  "name": "Nimal Silva",
+  "email": "nimal.agent@triage.local",
+  "password": "NimalAgent@123",
+  "expertiseCategories": [
+    "PAYMENT_BILLING"
+  ],
+  "maxActiveTickets": 1,
+  "passwordByteLengthValid": true
+}
+
+
+{
+  "name": "Routing Test Agent A",
+  "email": "routing.test.a@example.com",
+  "password": "RoutingTestA@2026",
+  "expertiseCategories": [
+    "TECHNICAL_SUPPORT"
+  ],
+  "maxActiveTickets": 10,
+  "passwordByteLengthValid": true
+}
+
+-----------------------------------
+{
+  "name": "Workload Test Agent A",
+  "email": "workload.test.a@example.com",
+  "password": "WorkloadTestA@2026",
+  "expertiseCategories": [
+    "TECHNICAL_SUPPORT"
+  ],
+  "maxActiveTickets": 4
+}
+
+{
+  "name": "Workload Test Agent B",
+  "email": "workload.test.b@example.com",
+  "password": "WorkloadTestB@2026",
+  "expertiseCategories": [
+    "TECHNICAL_SUPPORT"
+  ],
+  "maxActiveTickets": 4
+}
+
+-------------------------------------
+
+{
+  "id": 5,
+  "userId": 12,
+  "name": "Workload Test Agent B",
+  "email": "workload.test.b@example.com",
+  "role": "AGENT",
+  "enabled": true,
+  "availability": "OFFLINE",
+  "expertiseCategories": [
+    "TECHNICAL_SUPPORT"
+  ],
+  "maxActiveTickets": 4,
+  "createdAt": "2026-12-12T16:26:16.076911689",
+  "updatedAt": "2026-12-12T16:26:16.076911689"
+}
+
+echo "Test completed: $RUN_ID"
+Test Run: CC-01-20261215-201833
+
+
+
+CC-03 – Concurrent same-ticket assignment
+
+PENDING
+
+
+CC-04 – Concurrent duplicate auto-assignment
+
+PENDING
+
+
+CC-05 – Concurrent unassignment
+
+PENDING
+
+
+CC-06 – Failed reassignment preserves state
+
+PENDING
+
+
+Remaining authorization verification
+
+PENDING
+
+
+Assignment history verification
+
+PENDING
+
+
+MA-16 and MA-17 terminal status verification
+
+PENDING
+
+
+Step 24 – Final review and regression
+
+PENDING
+
+
+Git commit

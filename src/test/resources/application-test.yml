@@ -1,0 +1,41 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:1/triage_test
+    username: triage_test
+    password: triage_test
+
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+    show-sql: false
+
+    open-in-view: false
+
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+      direct:
+        auto-startup: false
+
+app:
+  jwt:
+    secret: "triage-integration-test-only-secret-key-not-for-production-2026"
+    expiration: 86400000
+
+  admin:
+    bootstrap:
+      enabled: false
+
+logging:
+  level:
+    com.example.triage: DEBUG
+    org.hibernate.SQL: WARN
+    com.zaxxer.hikari: INFO
+    org.testcontainers: INFO

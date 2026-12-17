@@ -12,8 +12,15 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import org.springframework.web.server.ResponseStatusException;
+
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
+
+import org.springframework.dao.OptimisticLockingFailureException;
+import jakarta.persistence.OptimisticLockException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -118,4 +125,73 @@ public class GlobalExceptionHandler {
 
                 return ResponseEntity.status(status).body(response);
         }
+
+        @ExceptionHandler(ResponseStatusException.class)
+        public ResponseEntity<Map<String, Object>> handleResponseStatusException(
+                        ResponseStatusException exception,
+                        HttpServletRequest request) {
+                int statusCode = exception.getStatusCode().value();
+
+                HttpStatus status = HttpStatus.resolve(statusCode);
+
+                String error = status != null
+                                ? status.getReasonPhrase()
+                                : "HTTP Error";
+
+                String message = exception.getReason();
+
+                if (message == null || message.isBlank()) {
+                        message = error;
+                }
+
+                if (statusCode >= 500) {
+                        message = "An unexpected error occurred";
+                }
+
+                Map<String, Object> response = new LinkedHashMap<>();
+
+                response.put(
+                                "timestamp",
+                                LocalDateTime.now());
+
+                response.put("status", statusCode);
+                response.put("error", error);
+                response.put("message", message);
+                response.put("path", request.getRequestURI());
+
+                return ResponseEntity
+                                .status(exception.getStatusCode())
+                                .body(response);
+        }
+
+        @ExceptionHandler({
+                        OptimisticLockingFailureException.class,
+                        OptimisticLockException.class
+        })
+        public ResponseEntity<Map<String, Object>> handleOptimisticLockingException(
+                        Exception exception,
+                        HttpServletRequest request) {
+                Map<String, Object> response = new LinkedHashMap<>();
+
+                response.put(
+                                "timestamp",
+                                LocalDateTime.now());
+
+                response.put("status", 409);
+                response.put("error", "Conflict");
+
+                response.put(
+                                "message",
+                                "The resource was modified by another request. "
+                                                + "Refresh and try again.");
+
+                response.put(
+                                "path",
+                                request.getRequestURI());
+
+                return ResponseEntity
+                                .status(HttpStatus.CONFLICT)
+                                .body(response);
+        }
+
 }

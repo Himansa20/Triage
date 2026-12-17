@@ -22,6 +22,7 @@ public class TicketController {
     private final TicketService ticketService;
 
     public TicketController(TicketService ticketService) {
+
         this.ticketService = ticketService;
     }
 
@@ -29,13 +30,14 @@ public class TicketController {
     public ResponseEntity<TicketResponse> createTicket(
             @Valid @RequestBody CreateTicketRequest request) {
 
-        Ticket ticket = ticketService.createTicket(request);
+        Ticket createdTicket = ticketService.createTicket(request);
 
-        TicketResponse response = TicketResponse.from(ticket);
+        TicketResponse latestTicket = ticketService.getLatestTicketResponse(
+                createdTicket.getId());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(response);
+                .body(latestTicket);
     }
 
     @GetMapping
@@ -59,4 +61,5 @@ public class TicketController {
 
         return ResponseEntity.ok(response);
     }
+
 }

@@ -1,35 +1,30 @@
 
 package com.example.triage.ticket.domain;
 
+import com.example.triage.agent.domain.AgentProfile;
 import com.example.triage.identity.domain.User;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
-@Table(
-    name = "tickets",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_tickets_ticket_number",
-            columnNames = "ticket_number"
-        )
-    }
-)
+@Table(name = "tickets", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_tickets_ticket_number", columnNames = "ticket_number")
+})
 public class Ticket {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(
-        name = "ticket_number",
-        nullable = false,
-        unique = true,
-        updatable = false,
-        length = 36
-    )
+    @Column(name = "ticket_number", nullable = false, unique = true, updatable = false, length = 36)
     private String ticketNumber;
 
     @Column(nullable = false, length = 200)
@@ -50,22 +45,32 @@ public class Ticket {
     @JoinColumn(name = "customer_id", nullable = false)
     private User customer;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_agent_id")
+    private AgentProfile assignedAgent;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assignment_type", length = 20)
+    private AssignmentType assignmentType;
+
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;
+
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    protected Ticket() {
-        // Required by JPA
-    }
-
     public Ticket(
             String subject,
             String description,
             TicketCategory category,
-            User customer
-    ) {
+            User customer) {
         this.ticketNumber = "TRI-" +
                 UUID.randomUUID().toString()
                         .substring(0, 8).toUpperCase();
@@ -79,44 +84,74 @@ public class Ticket {
         this.updatedAt = this.createdAt;
     }
 
+    public boolean assignAgent(
+            AgentProfile agent,
+            AssignmentType assignmentType) {
+        Objects.requireNonNull(
+                agent,
+                "Agent must not be null");
+
+        Objects.requireNonNull(
+                assignmentType,
+                "Assignment type must not be null");
+
+        Objects.requireNonNull(
+                agent.getId(),
+                "Agent profile must be persisted");
+
+        validateAssignableStatus();
+
+        if (this.assignedAgent != null
+                && Objects.equals(
+                        this.assignedAgent.getId(),
+                        agent.getId())) {
+            return false;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        this.assignedAgent = agent;
+        this.assignmentType = assignmentType;
+        this.assignedAt = now;
+        this.updatedAt = now;
+
+        return true;
+    }
+
+    public boolean unassignAgent() {
+        validateAssignableStatus();
+
+        if (this.assignedAgent == null) {
+            return false;
+        }
+
+        this.assignedAgent = null;
+        this.assignmentType = null;
+        this.assignedAt = null;
+        this.updatedAt = LocalDateTime.now();
+
+        return true;
+    }
+
     public void updateStatus(TicketStatus status) {
         this.status = status;
         this.updatedAt = LocalDateTime.now();
     }
 
-    public Long getId() {
-        return id;
+    public boolean isAssigned() {
+        return this.assignedAgent != null;
     }
 
-    public String getTicketNumber() {
-        return ticketNumber;
+    public boolean isAssignable() {
+        return this.status == TicketStatus.OPEN
+                || this.status == TicketStatus.IN_PROGRESS;
     }
 
-    public String getSubject() {
-        return subject;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public TicketCategory getCategory() {
-        return category;
-    }
-
-    public TicketStatus getStatus() {
-        return status;
-    }
-
-    public User getCustomer() {
-        return customer;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
+    private void validateAssignableStatus() {
+        if (!isAssignable()) {
+            throw new IllegalStateException(
+                    "Ticket cannot be assigned or unassigned "
+                            + "in status: " + this.status);
+        }
     }
 }

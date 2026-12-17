@@ -5,16 +5,19 @@ import com.example.triage.identity.infrastructure.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.http.HttpMethod;
 import jakarta.servlet.DispatcherType;
-
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import com.example.triage.identity.infrastructure.JwtAuthenticationEntryPoint;
 import com.example.triage.identity.infrastructure.JwtAccessDeniedHandler;
 
+@EnableMethodSecurity
 @Configuration
+@EnableWebSecurity
 public class SecurityConfig {
 
         private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
@@ -42,7 +45,10 @@ public class SecurityConfig {
                                                 .accessDeniedHandler(jwtAccessDeniedHandler))
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-
+                                .addFilterBefore(
+                                                jwtAuthenticationFilter,
+                                                UsernamePasswordAuthenticationFilter.class)
+                                .csrf(csrf -> csrf.disable())
                                 .authorizeHttpRequests(auth -> auth
                                                 .dispatcherTypeMatchers(DispatcherType.ERROR)
                                                 .permitAll()
@@ -56,10 +62,10 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/admin/**")
                                                 .hasRole("ADMIN")
 
-                                                .requestMatchers("/api/agents/**")
+                                                .requestMatchers("/api/agents/**", "/api/agents/me/**")
                                                 .hasRole("AGENT")
 
-                                                .requestMatchers(HttpMethod.POST, "/api/tickets")
+                                                .requestMatchers(HttpMethod.POST, "/api/tickets", "/api/tickets/**")
                                                 .hasRole("CUSTOMER")
 
                                                 .requestMatchers(HttpMethod.GET,

@@ -21,192 +21,239 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.example.triage.ticket.application.IntelligentRoutingService;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @Service
 public class AgentService {
 
-    private final AgentProfileRepository agentProfileRepository;
-    private final AgentAccountService agentAccountService;
+        private final AgentProfileRepository agentProfileRepository;
+        private final AgentAccountService agentAccountService;
+        private final AgentRoutingService agentRoutingService;
+        private final IntelligentRoutingService intelligentRoutingService;
 
-    public AgentService(
-            AgentProfileRepository agentProfileRepository,
-            AgentAccountService agentAccountService) {
-        this.agentProfileRepository = agentProfileRepository;
-        this.agentAccountService = agentAccountService;
-    }
+        public AgentService(
+                        AgentProfileRepository agentProfileRepository,
+                        AgentAccountService agentAccountService,
+                        AgentRoutingService agentRoutingService,
+                        IntelligentRoutingService intelligentRoutingService) {
 
-    // Admin Operation
+                this.agentProfileRepository = agentProfileRepository;
+                this.agentAccountService = agentAccountService;
+                this.agentRoutingService = agentRoutingService;
+                this.intelligentRoutingService = intelligentRoutingService;
+        }
 
-    @Transactional
-    public AgentResponse createAgent(CreateAgentRequest request) {
+        // Admin Operation
 
-        requireRole(Role.ADMIN);
+        @Transactional
+        public AgentResponse createAgent(CreateAgentRequest request) {
 
-        User agent = agentAccountService.createAgentAccount(
-                request.name(),
-                request.email(),
-                request.password());
+                requireRole(Role.ADMIN);
 
-        AgentProfile agentProfile = new AgentProfile(
-                agent,
-                request.expertiseCategories(),
-                request.maxActiveTickets());
+                User agent = agentAccountService.createAgentAccount(
+                                request.name(),
+                                request.email(),
+                                request.password());
 
-        AgentProfile savedProfile = agentProfileRepository.save(agentProfile);
+                AgentProfile agentProfile = new AgentProfile(
+                                agent,
+                                request.expertiseCategories(),
+                                request.maxActiveTickets());
 
-        return AgentResponse.from(savedProfile);
-    }
+                AgentProfile savedProfile = agentProfileRepository.save(agentProfile);
 
-    @Transactional(readOnly = true)
-    public List<AgentResponse> getAllAgents() {
+                return AgentResponse.from(savedProfile);
+        }
 
-        requireRole(Role.ADMIN);
+        private AgentProfile findLockedAgentProfileById(Long agentId) {
 
-        return agentProfileRepository
-                .findAllByOrderByCreatedAtDesc()
-                .stream()
-                .map(AgentResponse::from)
-                .toList();
-    }
+                return agentRoutingService
+                                .lockAgentForAssignment(agentId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Agent profile not found"));
+        }
 
-    @Transactional(readOnly = true)
-    public AgentResponse getAgentById(Long agentId) {
+        @Transactional(readOnly = true)
+        public List<AgentResponse> getAllAgents() {
 
-        requireRole(Role.ADMIN);
+                requireRole(Role.ADMIN);
 
-        AgentProfile agentProfile = findAgentProfileById(agentId);
+                return agentProfileRepository
+                                .findAllByOrderByCreatedAtDesc()
+                                .stream()
+                                .map(AgentResponse::from)
+                                .toList();
+        }
 
-        return AgentResponse.from(agentProfile);
-    }
+        @Transactional(readOnly = true)
+        public AgentResponse getAgentById(Long agentId) {
 
-    @Transactional
-    public AgentResponse updateExpertise(
-            Long agentId,
-            UpdateExpertiseRequest request) {
+                requireRole(Role.ADMIN);
 
-        requireRole(Role.ADMIN);
+                AgentProfile agentProfile = findAgentProfileById(agentId);
 
-        AgentProfile agentProfile = findAgentProfileById(agentId);
+                return AgentResponse.from(agentProfile);
+        }
 
-        agentProfile.updateExpertiseCategories(
-                request.expertiseCategories());
+        @Transactional
+        public AgentResponse updateExpertise(
+                        Long agentId,
+                        UpdateExpertiseRequest request) {
 
-        return AgentResponse.from(agentProfile);
-    }
+                requireRole(Role.ADMIN);
 
-    @Transactional
-    public AgentResponse updateCapacity(
-            Long agentId,
-            UpdateCapacityRequest request) {
+                AgentProfile agentProfile = findLockedAgentProfileById(agentId);
 
-        requireRole(Role.ADMIN);
+                agentProfile.updateExpertiseCategories(
+                                request.expertiseCategories());
 
-        AgentProfile agentProfile = findAgentProfileById(agentId);
+                return AgentResponse.from(agentProfile);
+        }
 
-        agentProfile.updateCapacity(
-                request.maxActiveTickets());
+        @Transactional
+        public AgentResponse updateCapacity(
+                        Long agentId,
+                        UpdateCapacityRequest request) {
 
-        return AgentResponse.from(agentProfile);
-    }
+                requireRole(Role.ADMIN);
 
-    @Transactional
-    public AgentResponse updateEnabledStatus(
-            Long agentId,
-            UpdateAgentEnabledRequest request) {
+                AgentProfile agentProfile = findLockedAgentProfileById(agentId);
 
-        requireRole(Role.ADMIN);
+                int requestedCapacity = request.maxActiveTickets();
 
-        AgentProfile agentProfile = findAgentProfileById(agentId);
+                if (requestedCapacity <= 0) {
 
-        boolean wasEnabled = agentProfile.getUser().isEnabled();
+                        throw new IllegalArgumentException(
+                                        "Maximum active ticket capacity must be greater than zero");
+                }
 
-        agentAccountService.updateAgentEnabledStatus(
-                agentProfile.getUser().getId(),
-                request.enabled());
+                long activeTickets = intelligentRoutingService.countActiveTickets(agentId);
 
-        if (!request.enabled() || !wasEnabled) {
+                if (requestedCapacity < activeTickets) {
 
-            if (agentProfile.getAvailability() != AgentAvailability.OFFLINE) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "Maximum capacity cannot be lower than current active ticket workload");
+                }
+
+                agentProfile.updateCapacity(requestedCapacity);
+
+                return AgentResponse.from(agentProfile);
+        }
+
+        @Transactional
+        public AgentResponse updateEnabledStatus(
+                        Long agentId,
+                        UpdateAgentEnabledRequest request) {
+
+                requireRole(Role.ADMIN);
+
+                AgentProfile agentProfile = findLockedAgentProfileById(agentId);
+
+                boolean wasEnabled = agentProfile.getUser().isEnabled();
+
+                agentAccountService.updateAgentEnabledStatus(
+                                agentProfile.getUser().getId(),
+                                request.enabled());
+
+                if (!request.enabled() || !wasEnabled) {
+
+                        if (agentProfile.getAvailability() != AgentAvailability.OFFLINE) {
+
+                                agentProfile.updateAvailability(
+                                                AgentAvailability.OFFLINE);
+                        }
+                }
+
+                return AgentResponse.from(agentProfile);
+        }
+
+        // Agent Operation
+
+        @Transactional(readOnly = true)
+        public AgentResponse getMyProfile() {
+
+                AgentProfile agentProfile = findAuthenticatedAgentProfile();
+
+                return AgentResponse.from(agentProfile);
+        }
+
+        @Transactional
+        public AgentResponse updateMyAvailability(
+                        UpdateAvailabilityRequest request) {
+
+                AgentProfile authenticatedProfile = findAuthenticatedAgentProfile();
+
+                AgentProfile agentProfile = findLockedAgentProfileById(
+                                authenticatedProfile.getId());
+
+                User user = agentProfile.getUser();
+
+                // Revalidate after acquiring the lock.
+                if (!user.isEnabled()
+                                || user.getRole() != Role.AGENT) {
+
+                        throw new AccessDeniedException(
+                                        "Agent account is not authorized");
+                }
 
                 agentProfile.updateAvailability(
-                        AgentAvailability.OFFLINE);
-            }
+                                request.availability());
+
+                return AgentResponse.from(agentProfile);
         }
 
-        return AgentResponse.from(agentProfile);
-    }
+        // Private Helper Method
 
-    // Agent Operation
+        private AgentProfile findAgentProfileById(Long agentId) {
 
-    @Transactional(readOnly = true)
-    public AgentResponse getMyProfile() {
-
-        AgentProfile agentProfile = findAuthenticatedAgentProfile();
-
-        return AgentResponse.from(agentProfile);
-    }
-
-    @Transactional
-    public AgentResponse updateMyAvailability(
-            UpdateAvailabilityRequest request) {
-
-        AgentProfile agentProfile = findAuthenticatedAgentProfile();
-
-        agentProfile.updateAvailability(
-                request.availability());
-
-        return AgentResponse.from(agentProfile);
-    }
-
-    // Private Helper Method
-
-    private AgentProfile findAgentProfileById(Long agentId) {
-
-        return agentProfileRepository.findById(agentId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Agent profile not found"));
-    }
-
-    private AgentProfile findAuthenticatedAgentProfile() {
-
-        Authentication authentication = requireRole(Role.AGENT);
-
-        String email = authentication.getName();
-
-        AgentProfile agentProfile = agentProfileRepository
-                .findByUserEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Agent profile not found"));
-
-        User user = agentProfile.getUser();
-
-        if (!user.isEnabled() || user.getRole() != Role.AGENT) {
-
-            throw new AccessDeniedException(
-                    "Agent account is not authorized");
+                return agentProfileRepository.findById(agentId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Agent profile not found"));
         }
 
-        return agentProfile;
-    }
+        private AgentProfile findAuthenticatedAgentProfile() {
 
-    private Authentication requireRole(Role role) {
+                Authentication authentication = requireRole(Role.AGENT);
 
-        Authentication authentication = SecurityContextHolder.getContext()
-                .getAuthentication();
+                String email = authentication.getName();
 
-        if (authentication == null
-                || !authentication.isAuthenticated()
-                || authentication.getAuthorities()
-                        .stream()
-                        .noneMatch(authority -> authority.getAuthority()
-                                .equals("ROLE_" + role.name()))) {
+                AgentProfile agentProfile = agentProfileRepository
+                                .findByUserEmail(email)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Agent profile not found"));
 
-            throw new AccessDeniedException(
-                    "You do not have permission to perform this operation");
+                User user = agentProfile.getUser();
+
+                if (!user.isEnabled() || user.getRole() != Role.AGENT) {
+
+                        throw new AccessDeniedException(
+                                        "Agent account is not authorized");
+                }
+
+                return agentProfile;
         }
 
-        return authentication;
-    }
+        private Authentication requireRole(Role role) {
+
+                Authentication authentication = SecurityContextHolder.getContext()
+                                .getAuthentication();
+
+                if (authentication == null
+                                || !authentication.isAuthenticated()
+                                || authentication.getAuthorities()
+                                                .stream()
+                                                .noneMatch(authority -> authority.getAuthority()
+                                                                .equals("ROLE_" + role.name()))) {
+
+                        throw new AccessDeniedException(
+                                        "You do not have permission to perform this operation");
+                }
+
+                return authentication;
+        }
 }

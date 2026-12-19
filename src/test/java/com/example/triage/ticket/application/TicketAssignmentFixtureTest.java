@@ -27,7 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-
+import com.example.triage.ticket.infrastructure.TicketStatusHistoryRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TicketAssignmentFixtureTest
@@ -56,6 +56,8 @@ class TicketAssignmentFixtureTest
         @Autowired
         private DataSource dataSource;
         private TicketAssignmentTestFixtures fixtures;
+        @Autowired
+        private TicketStatusHistoryRepository ticketStatusHistoryRepository;
 
         @BeforeEach
         void setUp() {
@@ -67,7 +69,7 @@ class TicketAssignmentFixtureTest
                                 assignmentHistoryRepository,
                                 passwordEncoder,
                                 transactionManager,
-                                dataSource);
+                                dataSource, ticketStatusHistoryRepository);
 
                 fixtures.cleanDatabase();
         }

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.triage.ticket.domain.TicketLifecycleConflictException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,6 +34,17 @@ public class GlobalExceptionHandler {
 
                 return buildErrorResponse(
                                 HttpStatus.NOT_FOUND,
+                                exception.getMessage(),
+                                request);
+        }
+
+        @ExceptionHandler(TicketLifecycleConflictException.class)
+        public ResponseEntity<ErrorResponse> handleTicketLifecycleConflict(
+                        TicketLifecycleConflictException exception,
+                        HttpServletRequest request) {
+
+                return buildErrorResponse(
+                                HttpStatus.CONFLICT,
                                 exception.getMessage(),
                                 request);
         }

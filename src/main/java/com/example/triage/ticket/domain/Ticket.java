@@ -133,9 +133,30 @@ public class Ticket {
         return true;
     }
 
-    public void updateStatus(TicketStatus status) {
-        this.status = status;
+    public boolean updateStatus(TicketStatus targetStatus) {
+
+        Objects.requireNonNull(
+                targetStatus,
+                "Target ticket status must not be null");
+
+        // Prevent unnecessary state changes.
+        if (this.status == targetStatus) {
+            return false;
+        }
+
+        // Enforce lifecycle transition rules.
+        if (!this.status.canTransitionTo(targetStatus)) {
+            throw new IllegalStateException(
+                    "Invalid ticket status transition from "
+                            + this.status
+                            + " to "
+                            + targetStatus);
+        }
+
+        this.status = targetStatus;
         this.updatedAt = LocalDateTime.now();
+
+        return true;
     }
 
     public boolean isAssigned() {
@@ -143,8 +164,15 @@ public class Ticket {
     }
 
     public boolean isAssignable() {
-        return this.status == TicketStatus.OPEN
-                || this.status == TicketStatus.IN_PROGRESS;
+        return this.status.isAssignable();
+    }
+
+    public boolean isActive() {
+        return this.status.isActive();
+    }
+
+    public boolean isTerminal() {
+        return this.status.isTerminal();
     }
 
     private void validateAssignableStatus() {

@@ -36,7 +36,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import org.springframework.jdbc.core.JdbcTemplate;
-
+import com.example.triage.ticket.infrastructure.TicketStatusHistoryRepository;
 import javax.sql.DataSource;
 
 import java.time.Duration;
@@ -79,7 +79,8 @@ class CandidateRankingInterceptionTest
         private TicketAssignmentTestFixtures fixtures;
         @Autowired
         private TicketAssignmentService ticketAssignmentService;
-
+        @Autowired
+        private TicketStatusHistoryRepository ticketStatusHistoryRepository;
         private RoutingConcurrencyCoordinator activeCoordinator;
 
         private RoutingConcurrencyCoordinator createCoordinator() {
@@ -132,7 +133,7 @@ class CandidateRankingInterceptionTest
                                 assignmentHistoryRepository,
                                 passwordEncoder,
                                 transactionManager,
-                                dataSource);
+                                dataSource, ticketStatusHistoryRepository);
         }
 
         @AfterEach

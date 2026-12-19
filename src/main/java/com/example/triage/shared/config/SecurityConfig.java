@@ -40,18 +40,19 @@ public class SecurityConfig {
 
                 http
                                 .csrf(csrf -> csrf.disable())
+
                                 .exceptionHandling(exception -> exception
                                                 .authenticationEntryPoint(jwtAuthenticationEntryPoint)
                                                 .accessDeniedHandler(jwtAccessDeniedHandler))
+
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                                .addFilterBefore(
-                                                jwtAuthenticationFilter,
-                                                UsernamePasswordAuthenticationFilter.class)
-                                .csrf(csrf -> csrf.disable())
+
                                 .authorizeHttpRequests(auth -> auth
+
                                                 .dispatcherTypeMatchers(DispatcherType.ERROR)
                                                 .permitAll()
+
                                                 .requestMatchers(
                                                                 "/api/auth/**",
                                                                 "/swagger-ui/**",
@@ -59,25 +60,33 @@ public class SecurityConfig {
                                                                 "/v3/api-docs/**",
                                                                 "/v3/api-docs.yaml")
                                                 .permitAll()
+
                                                 .requestMatchers("/api/admin/**")
                                                 .hasRole("ADMIN")
 
-                                                .requestMatchers("/api/agents/**", "/api/agents/me/**")
+                                                .requestMatchers("/api/agents/**")
                                                 .hasRole("AGENT")
 
-                                                .requestMatchers(HttpMethod.POST, "/api/tickets", "/api/tickets/**")
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/tickets",
+                                                                "/api/tickets/**")
                                                 .hasRole("CUSTOMER")
 
-                                                .requestMatchers(HttpMethod.GET,
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
                                                                 "/api/tickets",
                                                                 "/api/tickets/{id}")
                                                 .hasRole("CUSTOMER")
 
-                                                .anyRequest().authenticated())
+                                                .anyRequest()
+                                                .authenticated())
+
                                 .addFilterBefore(
                                                 jwtAuthenticationFilter,
                                                 UsernamePasswordAuthenticationFilter.class);
 
                 return http.build();
         }
+
 }

@@ -8,6 +8,12 @@ import com.example.triage.ticket.domain.Ticket;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+
+import com.example.triage.ticket.api.dto.UpdateTicketStatusRequest;
+import com.example.triage.ticket.api.dto.TicketStatusUpdateResponse;
+import com.example.triage.ticket.api.dto.StatusHistoryResponse;
+import com.example.triage.ticket.application.TicketLifecycleService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,15 +23,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tickets")
 @SecurityRequirement(name = "bearerAuth")
+@RequiredArgsConstructor
 public class TicketController {
-
     private final TicketService ticketService;
 
-    public TicketController(TicketService ticketService) {
-
-        this.ticketService = ticketService;
-    }
-
+    // public TicketController(TicketService ticketService) {
+    // this.ticketService = ticketService;
+    // }
     @PostMapping
     public ResponseEntity<TicketResponse> createTicket(
             @Valid @RequestBody CreateTicketRequest request) {

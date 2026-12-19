@@ -302,3 +302,14 @@ PENDING
 
 
 Git commit
+
+Virtual Machine (VM)	අපේ virtual computer එක.
+Ubuntu	Server එකේ Operating System එක.
+Public IP	Internet එක හරහා server එක හඳුනාගැනීම.
+NSG	Network access පාලනය කිරීම.
+SSH	දුරස්ථව server එක manage කිරීම.
+DuckDNS	IP address එකට domain name එකක් සම්බන්ධ කිරීම.
+Let's Encrypt	TLS certificates ලබාදීම.
+Certbot	Certificates ලබාගැනීම සහ renew කිරීම.
+3X-UI	Xray manage කරන administration panel එක.
+Xray	Proxy connections සහ traffic පාලනය කරන software එක.

@@ -26,371 +26,372 @@ import static org.mockito.Mockito.when;
 
 class CapacityRevalidationInterceptorTest {
 
-    private static final Long AGENT_A_ID = 101L;
+        private static final Long AGENT_A_ID = 101L;
 
-    private static final Long AGENT_B_ID = 102L;
+        private static final Long AGENT_B_ID = 102L;
 
-    private static final List<TicketStatus> ACTIVE_STATUSES = List.of(
-            TicketStatus.OPEN,
-            TicketStatus.IN_PROGRESS);
+        private static final List<TicketStatus> ACTIVE_STATUSES = List.of(
+                        TicketStatus.OPEN,
+                        TicketStatus.IN_PROGRESS,
+                        TicketStatus.PENDING);
 
-    private TicketRepository ticketRepository;
+        private TicketRepository ticketRepository;
 
-    private IntelligentRoutingService routingService;
+        private IntelligentRoutingService routingService;
 
-    private CandidateAttemptTracker tracker;
+        private CandidateAttemptTracker tracker;
 
-    @BeforeEach
-    void setUp() {
+        @BeforeEach
+        void setUp() {
 
-        ticketRepository = mock(TicketRepository.class);
+                ticketRepository = mock(TicketRepository.class);
 
-        AgentRoutingService agentRoutingService = mock(AgentRoutingService.class);
+                AgentRoutingService agentRoutingService = mock(AgentRoutingService.class);
 
-        routingService = spy(
-                new IntelligentRoutingService(
-                        agentRoutingService,
-                        ticketRepository));
+                routingService = spy(
+                                new IntelligentRoutingService(
+                                                agentRoutingService,
+                                                ticketRepository));
 
-        tracker = new CandidateAttemptTracker();
-    }
-
-    // CRI-01: AVAILABLE CAPACITY
-
-    @Test
-    void shouldCaptureAvailableCapacity()
-            throws Exception {
-
-        AgentProfile agent = createAgent(
-                AGENT_A_ID,
-                1);
-
-        configureWorkload(AGENT_A_ID, 0L);
-
-        try (var coordinator = createCoordinator()) {
-
-            installInterceptor(coordinator);
-
-            var future = coordinator.submit(
-                    Worker.FIRST,
-                    () -> routingService
-                            .hasRemainingCapacity(agent));
-
-            assertThat(future.get(10, TimeUnit.SECONDS))
-                    .isTrue();
-
-            assertThat(tracker.getAttempts(Worker.FIRST))
-                    .containsExactly(
-                            new CandidateAttemptObservation(
-                                    Worker.FIRST,
-                                    1,
-                                    AGENT_A_ID,
-                                    true));
-
-            assertThat(tracker.getTotalAttemptCount())
-                    .isEqualTo(1);
-
-            verify(ticketRepository)
-                    .countByAssignedAgent_IdAndStatusIn(
-                            AGENT_A_ID,
-                            ACTIVE_STATUSES);
+                tracker = new CandidateAttemptTracker();
         }
-    }
 
-    // CRI-02: EXHAUSTED CAPACITY
+        // CRI-01: AVAILABLE CAPACITY
 
-    @Test
-    void shouldCaptureExhaustedCapacity()
-            throws Exception {
+        @Test
+        void shouldCaptureAvailableCapacity()
+                        throws Exception {
 
-        AgentProfile agent = createAgent(
-                AGENT_A_ID,
-                1);
+                AgentProfile agent = createAgent(
+                                AGENT_A_ID,
+                                1);
 
-        configureWorkload(AGENT_A_ID, 1L);
+                configureWorkload(AGENT_A_ID, 0L);
 
-        try (var coordinator = createCoordinator()) {
+                try (var coordinator = createCoordinator()) {
 
-            installInterceptor(coordinator);
+                        installInterceptor(coordinator);
 
-            var future = coordinator.submit(
-                    Worker.SECOND,
-                    () -> routingService
-                            .hasRemainingCapacity(agent));
+                        var future = coordinator.submit(
+                                        Worker.FIRST,
+                                        () -> routingService
+                                                        .hasRemainingCapacity(agent));
 
-            assertThat(future.get(10, TimeUnit.SECONDS))
-                    .isFalse();
+                        assertThat(future.get(10, TimeUnit.SECONDS))
+                                        .isTrue();
 
-            assertThat(tracker.getAttempts(Worker.SECOND))
-                    .containsExactly(
-                            new CandidateAttemptObservation(
-                                    Worker.SECOND,
-                                    1,
-                                    AGENT_A_ID,
-                                    false));
+                        assertThat(tracker.getAttempts(Worker.FIRST))
+                                        .containsExactly(
+                                                        new CandidateAttemptObservation(
+                                                                        Worker.FIRST,
+                                                                        1,
+                                                                        AGENT_A_ID,
+                                                                        true));
 
-            verify(ticketRepository)
-                    .countByAssignedAgent_IdAndStatusIn(
-                            AGENT_A_ID,
-                            ACTIVE_STATUSES);
+                        assertThat(tracker.getTotalAttemptCount())
+                                        .isEqualTo(1);
+
+                        verify(ticketRepository)
+                                        .countByAssignedAgent_IdAndStatusIn(
+                                                        AGENT_A_ID,
+                                                        ACTIVE_STATUSES);
+                }
         }
-    }
 
-    // CRI-03: FALLBACK CAPACITY CHECK SEQUENCE
+        // CRI-02: EXHAUSTED CAPACITY
 
-    @Test
-    void shouldCaptureFallbackAttemptSequence()
-            throws Exception {
+        @Test
+        void shouldCaptureExhaustedCapacity()
+                        throws Exception {
 
-        AgentProfile agentA = createAgent(
-                AGENT_A_ID,
-                1);
+                AgentProfile agent = createAgent(
+                                AGENT_A_ID,
+                                1);
 
-        AgentProfile agentB = createAgent(
-                AGENT_B_ID,
-                2);
+                configureWorkload(AGENT_A_ID, 1L);
 
-        configureWorkload(AGENT_A_ID, 1L);
-        configureWorkload(AGENT_B_ID, 0L);
+                try (var coordinator = createCoordinator()) {
 
-        try (var coordinator = createCoordinator()) {
+                        installInterceptor(coordinator);
 
-            installInterceptor(coordinator);
+                        var future = coordinator.submit(
+                                        Worker.SECOND,
+                                        () -> routingService
+                                                        .hasRemainingCapacity(agent));
 
-            var future = coordinator.submit(
-                    Worker.SECOND,
-                    () -> List.of(
-                            routingService
-                                    .hasRemainingCapacity(agentA),
+                        assertThat(future.get(10, TimeUnit.SECONDS))
+                                        .isFalse();
 
-                            routingService
-                                    .hasRemainingCapacity(agentB)));
+                        assertThat(tracker.getAttempts(Worker.SECOND))
+                                        .containsExactly(
+                                                        new CandidateAttemptObservation(
+                                                                        Worker.SECOND,
+                                                                        1,
+                                                                        AGENT_A_ID,
+                                                                        false));
 
-            assertThat(future.get(10, TimeUnit.SECONDS))
-                    .containsExactly(false, true);
-
-            assertThat(tracker.getAttempts(Worker.SECOND))
-                    .containsExactly(
-                            new CandidateAttemptObservation(
-                                    Worker.SECOND,
-                                    1,
-                                    AGENT_A_ID,
-                                    false),
-
-                            new CandidateAttemptObservation(
-                                    Worker.SECOND,
-                                    2,
-                                    AGENT_B_ID,
-                                    true));
-
-            assertThat(tracker.getTotalAttemptCount())
-                    .isEqualTo(2);
+                        verify(ticketRepository)
+                                        .countByAssignedAgent_IdAndStatusIn(
+                                                        AGENT_A_ID,
+                                                        ACTIVE_STATUSES);
+                }
         }
-    }
 
-    // CRI-04: INDEPENDENT WORKER OBSERVATIONS
+        // CRI-03: FALLBACK CAPACITY CHECK SEQUENCE
 
-    @Test
-    void shouldPreserveIndependentWorkerObservations()
-            throws Exception {
+        @Test
+        void shouldCaptureFallbackAttemptSequence()
+                        throws Exception {
 
-        AgentProfile agentA = createAgent(
-                AGENT_A_ID,
-                1);
+                AgentProfile agentA = createAgent(
+                                AGENT_A_ID,
+                                1);
 
-        AgentProfile agentB = createAgent(
-                AGENT_B_ID,
-                2);
+                AgentProfile agentB = createAgent(
+                                AGENT_B_ID,
+                                2);
 
-        configureWorkload(AGENT_A_ID, 0L);
-        configureWorkload(AGENT_B_ID, 2L);
+                configureWorkload(AGENT_A_ID, 1L);
+                configureWorkload(AGENT_B_ID, 0L);
 
-        try (var coordinator = createCoordinator()) {
+                try (var coordinator = createCoordinator()) {
 
-            installInterceptor(coordinator);
+                        installInterceptor(coordinator);
 
-            var firstFuture = coordinator.submit(
-                    Worker.FIRST,
-                    () -> routingService
-                            .hasRemainingCapacity(agentA));
+                        var future = coordinator.submit(
+                                        Worker.SECOND,
+                                        () -> List.of(
+                                                        routingService
+                                                                        .hasRemainingCapacity(agentA),
 
-            var secondFuture = coordinator.submit(
-                    Worker.SECOND,
-                    () -> routingService
-                            .hasRemainingCapacity(agentB));
+                                                        routingService
+                                                                        .hasRemainingCapacity(agentB)));
 
-            var results = coordinator.awaitResults(
-                    firstFuture,
-                    secondFuture);
+                        assertThat(future.get(10, TimeUnit.SECONDS))
+                                        .containsExactly(false, true);
 
-            assertThat(results.first())
-                    .isTrue();
+                        assertThat(tracker.getAttempts(Worker.SECOND))
+                                        .containsExactly(
+                                                        new CandidateAttemptObservation(
+                                                                        Worker.SECOND,
+                                                                        1,
+                                                                        AGENT_A_ID,
+                                                                        false),
 
-            assertThat(results.second())
-                    .isFalse();
+                                                        new CandidateAttemptObservation(
+                                                                        Worker.SECOND,
+                                                                        2,
+                                                                        AGENT_B_ID,
+                                                                        true));
 
-            assertThat(tracker.getAttempts(Worker.FIRST))
-                    .containsExactly(
-                            new CandidateAttemptObservation(
-                                    Worker.FIRST,
-                                    1,
-                                    AGENT_A_ID,
-                                    true));
-
-            assertThat(tracker.getAttempts(Worker.SECOND))
-                    .containsExactly(
-                            new CandidateAttemptObservation(
-                                    Worker.SECOND,
-                                    1,
-                                    AGENT_B_ID,
-                                    false));
-
-            assertThat(tracker.getTotalAttemptCount())
-                    .isEqualTo(2);
+                        assertThat(tracker.getTotalAttemptCount())
+                                        .isEqualTo(2);
+                }
         }
-    }
 
-    // CRI-05: REAL METHOD EXCEPTION PROPAGATION
+        // CRI-04: INDEPENDENT WORKER OBSERVATIONS
 
-    @Test
-    void shouldPreserveProductionExceptions() {
+        @Test
+        void shouldPreserveIndependentWorkerObservations()
+                        throws Exception {
 
-        AgentProfile agent = createAgent(
-                AGENT_A_ID,
-                1);
+                AgentProfile agentA = createAgent(
+                                AGENT_A_ID,
+                                1);
 
-        IllegalStateException expectedException = new IllegalStateException(
-                "Workload query failed");
+                AgentProfile agentB = createAgent(
+                                AGENT_B_ID,
+                                2);
 
-        when(ticketRepository
-                .countByAssignedAgent_IdAndStatusIn(
-                        AGENT_A_ID,
-                        ACTIVE_STATUSES))
-                .thenThrow(expectedException);
+                configureWorkload(AGENT_A_ID, 0L);
+                configureWorkload(AGENT_B_ID, 2L);
 
-        try (var coordinator = createCoordinator()) {
+                try (var coordinator = createCoordinator()) {
 
-            installInterceptor(coordinator);
+                        installInterceptor(coordinator);
 
-            var future = coordinator.submit(
-                    Worker.FIRST,
-                    () -> routingService
-                            .hasRemainingCapacity(agent));
+                        var firstFuture = coordinator.submit(
+                                        Worker.FIRST,
+                                        () -> routingService
+                                                        .hasRemainingCapacity(agentA));
 
-            assertThatThrownBy(
-                    () -> future.get(
-                            10,
-                            TimeUnit.SECONDS))
-                    .isInstanceOf(ExecutionException.class)
-                    .hasCause(expectedException);
+                        var secondFuture = coordinator.submit(
+                                        Worker.SECOND,
+                                        () -> routingService
+                                                        .hasRemainingCapacity(agentB));
 
-            assertThat(tracker.getTotalAttemptCount())
-                    .isZero();
+                        var results = coordinator.awaitResults(
+                                        firstFuture,
+                                        secondFuture);
+
+                        assertThat(results.first())
+                                        .isTrue();
+
+                        assertThat(results.second())
+                                        .isFalse();
+
+                        assertThat(tracker.getAttempts(Worker.FIRST))
+                                        .containsExactly(
+                                                        new CandidateAttemptObservation(
+                                                                        Worker.FIRST,
+                                                                        1,
+                                                                        AGENT_A_ID,
+                                                                        true));
+
+                        assertThat(tracker.getAttempts(Worker.SECOND))
+                                        .containsExactly(
+                                                        new CandidateAttemptObservation(
+                                                                        Worker.SECOND,
+                                                                        1,
+                                                                        AGENT_B_ID,
+                                                                        false));
+
+                        assertThat(tracker.getTotalAttemptCount())
+                                        .isEqualTo(2);
+                }
         }
-    }
 
-    // CRI-06: UNREGISTERED WORKER
+        // CRI-05: REAL METHOD EXCEPTION PROPAGATION
 
-    @Test
-    void shouldRejectUnregisteredWorker() {
+        @Test
+        void shouldPreserveProductionExceptions() {
 
-        AgentProfile agent = createAgent(
-                AGENT_A_ID,
-                1);
+                AgentProfile agent = createAgent(
+                                AGENT_A_ID,
+                                1);
 
-        try (var coordinator = createCoordinator()) {
+                IllegalStateException expectedException = new IllegalStateException(
+                                "Workload query failed");
 
-            installInterceptor(coordinator);
+                when(ticketRepository
+                                .countByAssignedAgent_IdAndStatusIn(
+                                                AGENT_A_ID,
+                                                ACTIVE_STATUSES))
+                                .thenThrow(expectedException);
 
-            assertThatThrownBy(
-                    () -> routingService
-                            .hasRemainingCapacity(agent))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining(
-                            "not a registered routing test worker");
+                try (var coordinator = createCoordinator()) {
 
-            assertThat(tracker.getTotalAttemptCount())
-                    .isZero();
+                        installInterceptor(coordinator);
+
+                        var future = coordinator.submit(
+                                        Worker.FIRST,
+                                        () -> routingService
+                                                        .hasRemainingCapacity(agent));
+
+                        assertThatThrownBy(
+                                        () -> future.get(
+                                                        10,
+                                                        TimeUnit.SECONDS))
+                                        .isInstanceOf(ExecutionException.class)
+                                        .hasCause(expectedException);
+
+                        assertThat(tracker.getTotalAttemptCount())
+                                        .isZero();
+                }
         }
-    }
 
-    // CRI-07: CONSTRUCTOR VALIDATION
+        // CRI-06: UNREGISTERED WORKER
 
-    @Test
-    void shouldRejectNullDependencies() {
+        @Test
+        void shouldRejectUnregisteredWorker() {
 
-        try (var coordinator = createCoordinator()) {
+                AgentProfile agent = createAgent(
+                                AGENT_A_ID,
+                                1);
 
-            assertThatThrownBy(
-                    () -> new CapacityRevalidationInterceptor(
-                            null,
-                            coordinator,
-                            tracker))
-                    .isInstanceOf(NullPointerException.class)
-                    .hasMessage(
-                            "Routing service must not be null");
+                try (var coordinator = createCoordinator()) {
 
-            assertThatThrownBy(
-                    () -> new CapacityRevalidationInterceptor(
-                            routingService,
-                            null,
-                            tracker))
-                    .isInstanceOf(NullPointerException.class)
-                    .hasMessage(
-                            "Coordinator must not be null");
+                        installInterceptor(coordinator);
 
-            assertThatThrownBy(
-                    () -> new CapacityRevalidationInterceptor(
-                            routingService,
-                            coordinator,
-                            null))
-                    .isInstanceOf(NullPointerException.class)
-                    .hasMessage(
-                            "Attempt tracker must not be null");
+                        assertThatThrownBy(
+                                        () -> routingService
+                                                        .hasRemainingCapacity(agent))
+                                        .isInstanceOf(IllegalStateException.class)
+                                        .hasMessageContaining(
+                                                        "not a registered routing test worker");
+
+                        assertThat(tracker.getTotalAttemptCount())
+                                        .isZero();
+                }
         }
-    }
 
-    // TEST HELPERS
+        // CRI-07: CONSTRUCTOR VALIDATION
 
-    private RoutingConcurrencyCoordinator createCoordinator() {
+        @Test
+        void shouldRejectNullDependencies() {
 
-        return new RoutingConcurrencyCoordinator(
-                Duration.ofSeconds(10));
-    }
+                try (var coordinator = createCoordinator()) {
 
-    private void installInterceptor(
-            RoutingConcurrencyCoordinator coordinator) {
+                        assertThatThrownBy(
+                                        () -> new CapacityRevalidationInterceptor(
+                                                        null,
+                                                        coordinator,
+                                                        tracker))
+                                        .isInstanceOf(NullPointerException.class)
+                                        .hasMessage(
+                                                        "Routing service must not be null");
 
-        new CapacityRevalidationInterceptor(
-                routingService,
-                coordinator,
-                tracker)
-                .interceptCapacityChecks();
-    }
+                        assertThatThrownBy(
+                                        () -> new CapacityRevalidationInterceptor(
+                                                        routingService,
+                                                        null,
+                                                        tracker))
+                                        .isInstanceOf(NullPointerException.class)
+                                        .hasMessage(
+                                                        "Coordinator must not be null");
 
-    private AgentProfile createAgent(
-            Long agentId,
-            int maxActiveTickets) {
+                        assertThatThrownBy(
+                                        () -> new CapacityRevalidationInterceptor(
+                                                        routingService,
+                                                        coordinator,
+                                                        null))
+                                        .isInstanceOf(NullPointerException.class)
+                                        .hasMessage(
+                                                        "Attempt tracker must not be null");
+                }
+        }
 
-        AgentProfile agent = mock(AgentProfile.class);
+        // TEST HELPERS
 
-        when(agent.getId())
-                .thenReturn(agentId);
+        private RoutingConcurrencyCoordinator createCoordinator() {
 
-        when(agent.getMaxActiveTickets())
-                .thenReturn(maxActiveTickets);
+                return new RoutingConcurrencyCoordinator(
+                                Duration.ofSeconds(10));
+        }
 
-        return agent;
-    }
+        private void installInterceptor(
+                        RoutingConcurrencyCoordinator coordinator) {
 
-    private void configureWorkload(
-            Long agentId,
-            long activeTickets) {
+                new CapacityRevalidationInterceptor(
+                                routingService,
+                                coordinator,
+                                tracker)
+                                .interceptCapacityChecks();
+        }
 
-        when(ticketRepository
-                .countByAssignedAgent_IdAndStatusIn(
-                        agentId,
-                        ACTIVE_STATUSES))
-                .thenReturn(activeTickets);
-    }
+        private AgentProfile createAgent(
+                        Long agentId,
+                        int maxActiveTickets) {
+
+                AgentProfile agent = mock(AgentProfile.class);
+
+                when(agent.getId())
+                                .thenReturn(agentId);
+
+                when(agent.getMaxActiveTickets())
+                                .thenReturn(maxActiveTickets);
+
+                return agent;
+        }
+
+        private void configureWorkload(
+                        Long agentId,
+                        long activeTickets) {
+
+                when(ticketRepository
+                                .countByAssignedAgent_IdAndStatusIn(
+                                                agentId,
+                                                ACTIVE_STATUSES))
+                                .thenReturn(activeTickets);
+        }
 }

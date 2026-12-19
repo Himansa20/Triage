@@ -23,6 +23,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 
+import com.example.triage.ticket.api.dto.UpdateTicketStatusRequest;
+import com.example.triage.ticket.api.dto.TicketStatusUpdateResponse;
+import com.example.triage.ticket.api.dto.StatusHistoryResponse;
+import com.example.triage.ticket.application.TicketLifecycleService;
+
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -36,9 +41,8 @@ import java.util.List;
 public class AdminTicketController {
 
         private final AdminTicketService adminTicketService;
-
         private final TicketAssignmentService ticketAssignmentService;
-
+        private final TicketLifecycleService ticketLifecycleService;
         private final UserRepository userRepository;
         // GET ALL TICKETS
 
@@ -128,6 +132,38 @@ public class AdminTicketController {
 
                 return ResponseEntity.ok(
                                 ticketAssignmentService.getAssignmentHistory(
+                                                ticketId,
+                                                admin));
+        }
+
+        // UPDATE TICKET STATUS
+
+        @PatchMapping("/{id}/status")
+        public ResponseEntity<TicketStatusUpdateResponse> updateTicketStatus(
+                        @PathVariable("id") Long ticketId,
+                        @Valid @RequestBody UpdateTicketStatusRequest request,
+                        Authentication authentication) {
+
+                User admin = getAuthenticatedAdmin(authentication);
+
+                return ResponseEntity.ok(
+                                ticketLifecycleService.updateStatus(
+                                                ticketId,
+                                                request,
+                                                admin));
+        }
+
+        // GET TICKET STATUS HISTORY
+
+        @GetMapping("/{id}/status-history")
+        public ResponseEntity<List<StatusHistoryResponse>> getStatusHistory(
+                        @PathVariable("id") Long ticketId,
+                        Authentication authentication) {
+
+                User admin = getAuthenticatedAdmin(authentication);
+
+                return ResponseEntity.ok(
+                                ticketLifecycleService.getStatusHistory(
                                                 ticketId,
                                                 admin));
         }

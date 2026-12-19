@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import com.example.triage.ticket.infrastructure.TicketStatusHistoryRepository;
 import javax.sql.DataSource;
 import java.util.Objects;
 import java.util.Set;
@@ -36,7 +37,7 @@ public class TicketAssignmentTestFixtures {
         private final PasswordEncoder passwordEncoder;
 
         private final TransactionTemplate transactionTemplate;
-
+        private final TicketStatusHistoryRepository ticketStatusHistoryRepository;
         @Autowired
         private DataSource dataSource;
 
@@ -47,7 +48,8 @@ public class TicketAssignmentTestFixtures {
                         TicketAssignmentHistoryRepository assignmentHistoryRepository,
                         PasswordEncoder passwordEncoder,
                         PlatformTransactionManager transactionManager,
-                        DataSource dataSource) {
+                        DataSource dataSource,
+                        TicketStatusHistoryRepository ticketStatusHistoryRepository) {
 
                 this.userRepository = userRepository;
 
@@ -64,7 +66,8 @@ public class TicketAssignmentTestFixtures {
                 this.dataSource = Objects.requireNonNull(
                                 dataSource,
                                 "DataSource must not be null");
-        }
+                this.ticketStatusHistoryRepository = ticketStatusHistoryRepository;
+        };
 
         // CREATE CUSTOMER
 
@@ -214,6 +217,9 @@ public class TicketAssignmentTestFixtures {
 
                         assignmentHistoryRepository.deleteAll();
                         assignmentHistoryRepository.flush();
+
+                        ticketStatusHistoryRepository.deleteAll();
+                        ticketStatusHistoryRepository.flush();
 
                         ticketRepository.deleteAll();
                         ticketRepository.flush();

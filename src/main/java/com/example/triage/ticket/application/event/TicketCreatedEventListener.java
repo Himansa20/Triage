@@ -7,6 +7,7 @@ import com.example.triage.ticket.application.TicketAssignmentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -15,6 +16,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@ConditionalOnProperty(prefix = "app.messaging.rabbitmq", name = "enabled", havingValue = "false", matchIfMissing = true)
 public class TicketCreatedEventListener {
 
         private final TicketAssignmentService ticketAssignmentService;

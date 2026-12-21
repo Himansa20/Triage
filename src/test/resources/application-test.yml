@@ -18,6 +18,11 @@ spring:
     open-in-view: false
 
   rabbitmq:
+    host: 127.0.0.1
+    port: 1
+
+    connection-timeout: 2s
+
     listener:
       simple:
         auto-startup: false
@@ -31,6 +36,10 @@ app:
 
   admin:
     bootstrap:
+      enabled: false
+
+  messaging:
+    rabbitmq:
       enabled: false
 
 logging:

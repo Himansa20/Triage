@@ -4,6 +4,7 @@ echo ${JWT_SECRET:+JWT_SECRET is configured}
 export ADMIN_BOOTSTRAP_ENABLED=false
 
 ./mvnw spring-boot:run
+ID=0399ead6f804a8fba7846e0ecba81f3783fa8dc9a9da7168f6dc34bd7c68200c Hostname=8dd3e13d8975
 
 
 {

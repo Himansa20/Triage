@@ -15,6 +15,33 @@ spring:
     username: guest
     password: guest
 
+    connection-timeout: 5s
+
+    publisher-confirm-type: correlated
+    publisher-returns: true
+
+    template:
+      mandatory: true
+
+      retry:
+        enabled: false
+
+    listener:
+      type: simple
+
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+
+        concurrency: 1
+        max-concurrency: 1
+        prefetch: 1
+
+        auto-startup: true
+
+        retry:
+          enabled: false
+
 app:
   jwt:
     secret: ${JWT_SECRET}
@@ -26,3 +53,8 @@ app:
       name: ${ADMIN_NAME:}
       email: ${ADMIN_EMAIL:}
       password: ${ADMIN_PASSWORD:}
+
+  messaging:
+    rabbitmq:
+      enabled: ${RABBITMQ_ENABLED:true}
+      publisher-confirm-timeout: 5s

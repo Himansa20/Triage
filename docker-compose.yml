@@ -12,9 +12,16 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management
+    hostname: "8dd3e13d8975"
+    environment:
+      RABBITMQ_NODENAME: "rabbit@8dd3e13d8975"
     ports:
-      - "5672:5672"
-      - "15672:15672" # management UI: guest / guest
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
 
 volumes:
   pgdata:
+  rabbitmqdata:
+    name: triage_rabbitmqdata
